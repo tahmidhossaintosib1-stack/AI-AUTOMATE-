@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidIntegration(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.platform in ['YOUTUBE', 'FACEBOOK', 'TIKTOK', 'INSTAGRAM'] &&
+             data.status in ['DISCONNECTED', 'DEMO_CONNECTED', 'OAUTH_CONFIGURED'] &&
+             data.accountName is string && data.accountName.size() <= 120 &&
+             isValidOptionalString(data, 'accountHandle', 120) &&
+             isValidOptionalString(data, 'channelOrPageId', 160) &&
+             isValidOptionalString(data, 'permissionsNote', 400) &&
+             data.followersCount is int && data.followersCount >= 0 &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             data.demoData is bool;
+    }
+
+    function isValidPost(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.caption is string && data.caption.size() <= 5000 &&
+             data.hashtags is list && data.hashtags.size() <= 30 &&
+             (data.hashtags.size() == 0 || data.hashtags[0] is string) &&
+             data.platforms is list && data.platforms.size() >= 1 && data.platforms.size() <= 4 &&
+             data.platforms.hasOnly(['YOUTUBE', 'FACEBOOK', 'TIKTOK', 'INSTAGRAM']) &&
+             isValidOptionalString(data, 'youtubeTitle', 150) &&
+             (!('youtubePrivacy' in data) || data.youtubePrivacy == null || data.youtubePrivacy in ['PUBLIC', 'UNLISTED', 'PRIVATE']) &&
+             isValidOptionalString(data, 'youtubeCaption', 5000) &&
+             isValidOptionalString(data, 'facebookCaption', 5000) &&
+             isValidOptionalString(data, 'tiktokCaption', 5000) &&
+             isValidOptionalString(data, 'instagramCaption', 5000) &&
+             data.mediaType in ['TEXT', 'IMAGE', 'VIDEO', 'REEL'] &&
+             isValidOptionalString(data, 'mediaUri', 1000) &&
+             data.status in ['DRAFT', 'SCHEDULED', 'PENDING', 'PUBLISHED', 'FAILED'] &&
+             data.scheduledEpochMs is int && data.scheduledEpochMs >= 0 &&
+             isValidOptionalString(data, 'errorMessage', 500) &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.commentsCount is int && data.commentsCount >= 0 &&
+             data.sharesCount is int && data.sharesCount >= 0 &&
+             data.demoData is bool;
+    }
+
+    function isValidWorkflow(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.status in ['ACTIVE', 'PAUSED', 'DRAFT'] &&
+             data.nodes is list && data.nodes.size() <= 30 &&
+             (data.nodes.size() == 0 || data.nodes[0] is map) &&
+             data.edges is list && data.edges.size() <= 50 &&
+             (data.edges.size() == 0 || data.edges[0] is map) &&
+             data.lastRunStatus in ['IDLE', 'SUCCESS', 'WARNING', 'FAILED'] &&
+             data.runCount is int && data.runCount >= 0 &&
+             data.retryEnabled is bool &&
+             data.maxRetries is int && data.maxRetries >= 0 && data.maxRetries <= 10 &&
+             data.demoData is bool;
+    }
+
+    function isValidExecution(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.workflowId is string && data.workflowId.size() >= 1 && data.workflowId.size() <= 128 &&
+             data.workflowName is string && data.workflowName.size() >= 1 && data.workflowName.size() <= 120 &&
+             data.status in ['SUCCESS', 'FAILED', 'RETRYING', 'PAUSED'] &&
+             data.summary is string && data.summary.size() <= 500 &&
+             data.durationMs is int && data.durationMs >= 0 &&
+             data.retryAttempt is int && data.retryAttempt >= 0 &&
+             data.demoData is bool;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.category in ['PUBLISH_SUCCESS', 'PUBLISH_FAILED', 'REMINDER', 'CONNECTION_ALERT', 'AUTOMATION_ERROR'] &&
+             data.readFlag is bool &&
+             data.demoData is bool;
+    }
+
+    match /users/{userId}/integrations/{integrationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(integrationId);
+      allow create: if isOwner(userId) &&
+                       isValidId(integrationId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'platform', 'status', 'accountName', 'followersCount', 'viewsCount', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'platform', 'status', 'accountName', 'accountHandle', 'channelOrPageId', 'followersCount', 'viewsCount', 'demoData', 'permissionsNote', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidIntegration(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(integrationId) &&
+                       isValidIntegration(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().platform == existing().platform &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'accountName', 'accountHandle', 'channelOrPageId', 'followersCount', 'viewsCount', 'demoData', 'permissionsNote', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(integrationId);
+    }
+
+    match /users/{userId}/posts/{postId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(postId);
+      allow create: if isOwner(userId) &&
+                       isValidId(postId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'title', 'caption', 'hashtags', 'platforms', 'mediaType', 'status', 'scheduledEpochMs', 'viewsCount', 'likesCount', 'commentsCount', 'sharesCount', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'caption', 'hashtags', 'platforms', 'youtubeTitle', 'youtubePrivacy', 'youtubeCaption', 'facebookCaption', 'tiktokCaption', 'instagramCaption', 'mediaType', 'mediaUri', 'status', 'scheduledEpochMs', 'errorMessage', 'viewsCount', 'likesCount', 'commentsCount', 'sharesCount', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidPost(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'hashtags', 'platforms', 'youtubeTitle', 'youtubePrivacy', 'youtubeCaption', 'facebookCaption', 'tiktokCaption', 'instagramCaption', 'mediaType', 'mediaUri', 'status', 'scheduledEpochMs', 'errorMessage', 'viewsCount', 'likesCount', 'commentsCount', 'sharesCount', 'demoData', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(postId);
+    }
+
+    match /users/{userId}/workflows/{workflowId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(workflowId);
+      allow create: if isOwner(userId) &&
+                       isValidId(workflowId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'name', 'description', 'status', 'nodes', 'edges', 'lastRunStatus', 'runCount', 'retryEnabled', 'maxRetries', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'description', 'status', 'nodes', 'edges', 'lastRunStatus', 'runCount', 'retryEnabled', 'maxRetries', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidWorkflow(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(workflowId) &&
+                       isValidWorkflow(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'status', 'nodes', 'edges', 'lastRunStatus', 'runCount', 'retryEnabled', 'maxRetries', 'demoData', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(workflowId);
+    }
+
+    match /users/{userId}/executions/{executionId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(executionId);
+      allow create: if isOwner(userId) &&
+                       isValidId(executionId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'workflowId', 'workflowName', 'status', 'summary', 'durationMs', 'retryAttempt', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'workflowId', 'workflowName', 'status', 'summary', 'durationMs', 'retryAttempt', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidExecution(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(executionId) &&
+                       isValidExecution(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'summary', 'durationMs', 'retryAttempt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(executionId);
+    }
+
+    match /users/{userId}/notifications/{notificationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(notificationId);
+      allow create: if isOwner(userId) &&
+                       isValidId(notificationId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'title', 'message', 'category', 'readFlag', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'message', 'category', 'readFlag', 'demoData', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidNotification(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(notificationId) &&
+                       isValidNotification(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(notificationId);
+    }
+  }
+}

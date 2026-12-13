@@ -1,0 +1,6 @@
+{
+  "name": "FLOWX Automate",
+  "description": "All-in-One Social Media Automation Platform for YouTube, Facebook, TikTok, and Instagram with visual workflow builder and AI content studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

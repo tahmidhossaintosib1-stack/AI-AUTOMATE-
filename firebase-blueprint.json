@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "SocialIntegration": {
+      "title": "SocialIntegration",
+      "description": "Connected or demo social media account state for YouTube, Facebook, TikTok, or Instagram.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "platform": { "type": "string", "enum": ["YOUTUBE", "FACEBOOK", "TIKTOK", "INSTAGRAM"] },
+        "status": { "type": "string", "enum": ["DISCONNECTED", "DEMO_CONNECTED", "OAUTH_CONFIGURED"] },
+        "accountName": { "type": "string" },
+        "accountHandle": { "type": "string" },
+        "channelOrPageId": { "type": "string" },
+        "followersCount": { "type": "integer" },
+        "viewsCount": { "type": "integer" },
+        "demoData": { "type": "boolean" },
+        "permissionsNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "platform", "status", "accountName", "followersCount", "viewsCount", "demoData", "createdAt", "updatedAt"]
+    },
+    "ScheduledPost": {
+      "title": "ScheduledPost",
+      "description": "Content post prepared in Universal Content Publisher or Content Calendar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "hashtags": { "type": "array" },
+        "platforms": { "type": "array" },
+        "youtubeTitle": { "type": "string" },
+        "youtubePrivacy": { "type": "string", "enum": ["PUBLIC", "UNLISTED", "PRIVATE"] },
+        "youtubeCaption": { "type": "string" },
+        "facebookCaption": { "type": "string" },
+        "tiktokCaption": { "type": "string" },
+        "instagramCaption": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "REEL"] },
+        "mediaUri": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SCHEDULED", "PENDING", "PUBLISHED", "FAILED"] },
+        "scheduledEpochMs": { "type": "integer" },
+        "errorMessage": { "type": "string" },
+        "viewsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "demoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "caption", "hashtags", "platforms", "mediaType", "status", "scheduledEpochMs", "viewsCount", "likesCount", "commentsCount", "sharesCount", "demoData", "createdAt", "updatedAt"]
+    },
+    "AutomationWorkflow": {
+      "title": "AutomationWorkflow",
+      "description": "Visual node-based automation workflow definition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "DRAFT"] },
+        "nodes": { "type": "array" },
+        "edges": { "type": "array" },
+        "lastRunStatus": { "type": "string", "enum": ["IDLE", "SUCCESS", "WARNING", "FAILED"] },
+        "runCount": { "type": "integer" },
+        "retryEnabled": { "type": "boolean" },
+        "maxRetries": { "type": "integer" },
+        "demoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "description", "status", "nodes", "edges", "lastRunStatus", "runCount", "retryEnabled", "maxRetries", "demoData", "createdAt", "updatedAt"]
+    },
+    "ExecutionRecord": {
+      "title": "ExecutionRecord",
+      "description": "Execution and audit log entry for automation runs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workflowId": { "type": "string" },
+        "workflowName": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "RETRYING", "PAUSED"] },
+        "summary": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "retryAttempt": { "type": "integer" },
+        "demoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "workflowId", "workflowName", "status", "summary", "durationMs", "retryAttempt", "demoData", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User notification entry for publishing alerts and automation events.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "category": { "type": "string", "enum": ["PUBLISH_SUCCESS", "PUBLISH_FAILED", "REMINDER", "CONNECTION_ALERT", "AUTOMATION_ERROR"] },
+        "readFlag": { "type": "boolean" },
+        "demoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "message", "category", "readFlag", "demoData", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/integrations/{integrationId}": {
+      "schema": { "$ref": "#/entities/SocialIntegration" },
+      "description": "Per-user social media integration configs and status."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/ScheduledPost" },
+      "description": "Per-user scheduled, draft, pending, published, and failed posts."
+    },
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/AutomationWorkflow" },
+      "description": "Per-user automation workflow graphs."
+    },
+    "/users/{userId}/executions/{executionId}": {
+      "schema": { "$ref": "#/entities/ExecutionRecord" },
+      "description": "Per-user workflow execution history and audit logs."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Per-user notification center entries."
+    }
+  }
+}
